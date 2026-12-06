@@ -1,0 +1,23 @@
+# Environment files & secrets (NEVER commit credentials!)
+.env
+.env.local
+.env.*.local
+**/.env
+**/.env.local
+!*.env.example
+!**/.env.example
+
+# Dependencies & build artifacts
+node_modules/
+**/node_modules/
+dist/
+**/dist/
+build/
+**/build/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
