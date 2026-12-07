@@ -20,12 +20,13 @@ export function DbBadge({ type = 'mysql', label }) {
 export function AlertBanner({ alert, onClose }) {
   if (!alert) return null;
   const isErr = alert.type === 'error';
+  const cleanMessage = String(alert.message || '').replace(/^BR-\d+\s+Violation:\s*/i, '');
   return (
     <div
-      className={`mb-4 rounded-lg border p-3.5 text-sm shadow-sm ${
+      className={`mb-4 rounded-xl border p-3.5 text-sm shadow-sm ${
         isErr
-          ? 'border-red-300 bg-red-50 text-red-900'
-          : 'border-emerald-300 bg-emerald-50 text-emerald-900'
+          ? 'border-red-200 bg-red-50 text-red-900'
+          : 'border-emerald-200 bg-emerald-50 text-emerald-900'
       }`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -36,13 +37,8 @@ export function AlertBanner({ alert, onClose }) {
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
           )}
           <div>
-            {alert.source && (
-              <div className="mb-1 inline-flex items-center gap-1.5 rounded bg-red-100 px-2 py-0.5 font-mono text-xs font-bold text-red-800">
-                {alert.source} {alert.errno ? `• Error ${alert.errno}` : ''} {alert.sqlState ? `(SQLSTATE ${alert.sqlState})` : ''}
-              </div>
-            )}
-            <p className="font-medium leading-snug">{alert.message}</p>
-            {alert.detail && <p className="mt-1 font-mono text-xs opacity-80">{alert.detail}</p>}
+            <p className="font-medium leading-snug">{cleanMessage}</p>
+            {alert.detail && <p className="mt-1 text-xs opacity-80">{alert.detail}</p>}
           </div>
         </div>
         {onClose && (

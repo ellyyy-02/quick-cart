@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ShoppingCart, Star, ThumbsUp, MessageSquare, Image as ImageIcon, CheckCircle } from 'lucide-react';
 import { apiRequest, formatDate, formatPhp } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AlertBanner, DbBadge } from '../components/UiBits';
+import { AlertBanner } from '../components/UiBits';
 
 export default function ProductDetailPage() {
   const { id } = useParams();
@@ -11,6 +11,8 @@ export default function ProductDetailPage() {
   const navigate = useNavigate();
 
   const [product, setProduct] = useState(null);
+  const [activeImage, setActiveImage] = useState('');
+  const [imgFailed, setImgFailed] = useState(false);
   const [reviewData, setReviewData] = useState({ total: 0, average: 0, reviews: [] });
   const [qty, setQty] = useState(1);
   const [alert, setAlert] = useState(null);
@@ -31,6 +33,8 @@ export default function ProductDetailPage() {
         apiRequest(`/reviews/product/${id}`)
       ]);
       setProduct(prod);
+      setActiveImage(prod.images?.[0]?.image_url || '');
+      setImgFailed(false);
       setReviewData(revs);
     } catch (err) {
       setAlert({ type: 'error', message: err.message });
@@ -52,7 +56,7 @@ export default function ProductDetailPage() {
         body: { product_id: product.product_id, quantity: Number(qty) }
       });
       await refreshCartCount();
-      setAlert({ type: 'success', message: `Added ${qty} × "${product.name}" to your MySQL shopping cart.` });
+      setAlert({ type: 'success', message: `Added ${qty} × "${product.name}" to your cart.` });
     } catch (err) {
       setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
     }
@@ -91,8 +95,7 @@ export default function ProductDetailPage() {
       setTagsInput('');
       setAlert({
         type: 'success',
-        message: 'Review saved directly to MongoDB Atlas (quickcart_nosql.product_reviews)!',
-        detail: `MongoDB Document _id: ObjectId("${res.insertedId}") — Refresh Atlas Browse Collections to verify.`
+        message: 'Thank you! Your review has been posted.'
       });
       await loadAll();
     } catch (err) {
@@ -121,49 +124,78 @@ export default function ProductDetailPage() {
         <Link to="/" className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:underline">
           <ArrowLeft className="h-4 w-4" /> Back to Storefront
         </Link>
-        <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-slate-500">Screen 2 &bull; Product Detail &amp; Reviews</span>
-          <DbBadge type="both" />
-        </div>
       </div>
 
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
 
-      {/* Product Info Card (MySQL) */}
+      {/* Product Info Card */}
       <div className="mb-8 grid grid-cols-1 gap-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
-        <div className="flex flex-col justify-between rounded-xl bg-gradient-to-br from-teal-700 to-emerald-800 p-6 text-white">
-          <div className="flex items-center justify-between">
-            <span className="rounded bg-white/20 px-2.5 py-1 text-xs font-semibold">{product.category_name}</span>
-            <DbBadge type="mysql" label="Product Record: MySQL" />
+        <div className="flex flex-col gap-3">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+            {activeImage && !imgFailed ? (
+              <img
+                src={activeImage}
+                alt={product.name}
+                onError={() => setImgFailed(true)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full flex-col justify-between bg-gradient-to-br from-teal-700 to-emerald-800 p-6 text-white">
+                <h2 className="text-2xl font-bold">{product.name}</h2>
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+              <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-800 shadow-xs backdrop-blur-sm">
+                {product.category_name}
+              </span>
+            </div>
           </div>
-          <div className="my-8">
-            <p className="font-mono text-xs text-teal-200">PRODUCT #{product.product_id}</p>
-            <h1 className="mt-1 text-2xl font-bold">{product.name}</h1>
-          </div>
-          <div className="text-xs text-teal-100">
-            Stored Images ({product.images?.length || 0}):{' '}
-            <span className="font-mono">{product.images?.[0]?.image_url || 'Default catalog image'}</span>
-          </div>
+
+          {product.images?.length > 1 && (
+            <div className="flex items-center gap-2.5">
+              {product.images.map((img) => {
+                const selected = activeImage === img.image_url;
+                return (
+                  <button
+                    key={img.image_id}
+                    type="button"
+                    onClick={() => {
+                      setActiveImage(img.image_url);
+                      setImgFailed(false);
+                    }}
+                    className={`h-16 w-20 overflow-hidden rounded-lg border-2 bg-slate-100 transition ${
+                      selected ? 'border-teal-600 ring-2 ring-teal-500/30' : 'border-slate-200 opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img.image_url} alt={product.name} className="h-full w-full object-cover" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col justify-between">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-800">
                 <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" /> {reviewData.average} ({reviewData.total}{' '}
-                Atlas reviews)
+                review{reviewData.total === 1 ? '' : 's'})
               </span>
               {product.archived_at && (
                 <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-700">Archived</span>
               )}
             </div>
 
-            <p className="mt-4 text-3xl font-extrabold text-teal-700">{formatPhp(product.price)}</p>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">{product.description}</p>
+            <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">{product.name}</h1>
+            <p className="mt-2 text-3xl font-extrabold text-teal-700">{formatPhp(product.price)}</p>
+            <p className="mt-3 text-sm leading-relaxed text-slate-600">{product.description}</p>
 
-            <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
-              <span className="font-semibold text-slate-700">Available Stock (MySQL): </span>
-              <span className="font-mono font-bold text-teal-700">{product.stock_quantity} units</span>
+            <div className="mt-4 rounded-xl border border-slate-200/80 bg-slate-50 p-3.5 text-sm">
+              <span className="font-semibold text-slate-700">Availability: </span>
+              <span className="font-bold text-teal-700">
+                {product.stock_quantity > 0 ? `${product.stock_quantity} units in stock` : 'Out of Stock'}
+              </span>
             </div>
           </div>
 
@@ -173,11 +205,11 @@ export default function ProductDetailPage() {
               min="1"
               value={qty}
               onChange={(e) => setQty(e.target.value)}
-              className="w-24 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+              className="w-24 rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold"
             />
             <button
               onClick={handleAddToCart}
-              className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-teal-800"
             >
               <ShoppingCart className="h-4 w-4" /> Add to Cart
             </button>
@@ -185,14 +217,13 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Reviews Section (MongoDB Atlas) */}
+      {/* Reviews Section */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-        {/* Write a Review Form -> Saves to MongoDB Atlas */}
+        {/* Write a Review Form */}
         <div className="lg:col-span-2">
-          <div className="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-base font-bold text-slate-900">Write a Review</h2>
-              <DbBadge type="mongo" label="Writes to Atlas" />
             </div>
 
             {!user ? (
@@ -201,7 +232,7 @@ export default function ProductDetailPage() {
                 <Link to="/account" className="font-semibold text-teal-700 underline">
                   sign in
                 </Link>{' '}
-                to post a review to MongoDB Atlas.
+                to share a product review.
               </p>
             ) : (
               <form onSubmit={handleSubmitReview} className="space-y-3 text-sm">
@@ -234,7 +265,7 @@ export default function ProductDetailPage() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">
-                    Variant Purchased (optional flexible field)
+                    Variant Purchased (optional)
                   </label>
                   <input
                     value={variantPurchased}
@@ -246,7 +277,7 @@ export default function ProductDetailPage() {
 
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">
-                    Tags — comma-separated (optional embedded array)
+                    Tags — comma-separated (optional)
                   </label>
                   <input
                     value={tagsInput}
@@ -262,7 +293,7 @@ export default function ProductDetailPage() {
                     <input
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="/uploads/reviews/pic.jpg"
+                      placeholder="https://..."
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
                     />
                   </div>
@@ -280,27 +311,26 @@ export default function ProductDetailPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full rounded-lg bg-emerald-700 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+                  className="w-full rounded-xl bg-teal-700 py-2.5 font-semibold text-white transition hover:bg-teal-800 disabled:opacity-50"
                 >
-                  {submitting ? 'Saving to MongoDB Atlas...' : 'Post Review to MongoDB Atlas'}
+                  {submitting ? 'Posting Review...' : 'Post Review'}
                 </button>
               </form>
             )}
           </div>
         </div>
 
-        {/* Live Review Feed from MongoDB Atlas */}
+        {/* Review Feed */}
         <div className="lg:col-span-3">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-bold text-slate-900">
               Customer Reviews ({reviewData.total})
             </h2>
-            <DbBadge type="mongo" label="Collection: quickcart_nosql.product_reviews" />
           </div>
 
           {reviewData.reviews.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-              No reviews in MongoDB Atlas yet for Product #{product.product_id}. Be the first to review!
+              No reviews yet for this product. Be the first to share your thoughts!
             </div>
           ) : (
             <div className="space-y-4">
@@ -322,7 +352,6 @@ export default function ProductDetailPage() {
                         {rev.variantPurchased && <span>&bull; {rev.variantPurchased}</span>}
                       </div>
                     </div>
-                    <span className="font-mono text-[10px] text-slate-400">_id: {rev._id}</span>
                   </div>
 
                   <p className="mt-2.5 text-sm text-slate-700">{rev.comment}</p>
@@ -345,8 +374,7 @@ export default function ProductDetailPage() {
                           className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700"
                         >
                           <ImageIcon className="h-3.5 w-3.5 text-teal-600" />
-                          <span className="font-mono text-[11px]">{img.fileName}</span>
-                          {img.caption && <span className="text-slate-500">({img.caption})</span>}
+                          <span>{img.caption || img.fileName}</span>
                         </div>
                       ))}
                     </div>
@@ -356,7 +384,7 @@ export default function ProductDetailPage() {
                     <div className="mt-3 rounded-lg border-l-4 border-teal-600 bg-teal-50 p-3 text-xs">
                       <div className="mb-1 flex items-center gap-1.5 font-bold text-teal-900">
                         <MessageSquare className="h-3.5 w-3.5" />
-                        QuickCart Admin Reply ({rev.adminReply.adminName || 'Store Admin'})
+                        QuickCart Store Response ({rev.adminReply.adminName || 'Store Team'})
                       </div>
                       <p className="text-teal-800">{rev.adminReply.message}</p>
                     </div>
@@ -369,9 +397,6 @@ export default function ProductDetailPage() {
                     >
                       <ThumbsUp className="h-3.5 w-3.5" /> Helpful ({rev.helpfulCount || 0})
                     </button>
-                    <span className="font-mono text-[11px] text-slate-400">
-                      MySQL refs: productId={rev.productId}, userId={rev.userId}
-                    </span>
                   </div>
                 </div>
               ))}

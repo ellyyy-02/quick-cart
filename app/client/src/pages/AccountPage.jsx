@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { UserCheck, MapPin, PackageCheck, XCircle, Plus } from 'lucide-react';
 import { apiRequest, formatDate, formatPhp } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AlertBanner, DbBadge, StatusPill } from '../components/UiBits';
+import { AlertBanner, StatusPill } from '../components/UiBits';
 
 export default function AccountPage() {
   const { user, loginWithToken, refreshUser } = useAuth();
@@ -83,9 +83,9 @@ export default function AccountPage() {
     try {
       const res = await apiRequest('/auth/register', { method: 'POST', body: regForm });
       await loginWithToken(res.token, res.user);
-      setAlert({ type: 'success', message: 'Account created in MySQL users table!' });
+      setAlert({ type: 'success', message: 'Welcome! Your account has been created.' });
     } catch (err) {
-      setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
+      setAlert({ type: 'error', message: err.message });
     }
   };
 
@@ -93,11 +93,11 @@ export default function AccountPage() {
     e.preventDefault();
     try {
       await apiRequest('/shop/addresses', { method: 'POST', body: addrForm });
-      setAlert({ type: 'success', message: 'Delivery address saved in MySQL addresses table.' });
+      setAlert({ type: 'success', message: 'Delivery address saved.' });
       setAddrForm({ ...addrForm, address_line: '', barangay: '', is_default: false });
       await loadAccountData();
     } catch (err) {
-      setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
+      setAlert({ type: 'error', message: err.message });
     }
   };
 
@@ -106,25 +106,21 @@ export default function AccountPage() {
       const res = await apiRequest(`/orders/${orderId}/cancel`, { method: 'POST' });
       setAlert({
         type: 'success',
-        message: res.message,
-        detail: 'Executed MySQL Stored Procedure: CALL sp_cancel_order(user_id, order_id, @out_msg)'
+        message: res.message
       });
       await loadAccountData();
       await refreshUser();
     } catch (err) {
-      setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
+      setAlert({ type: 'error', message: err.message });
     }
   };
 
   if (!user) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-8">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Screen 3 &bull; Authentication &amp; Customer Account</p>
-            <h1 className="text-2xl font-bold text-slate-900">Sign In or Create a QuickCart Account</h1>
-          </div>
-          <DbBadge type="mysql" />
+        <div className="mb-5">
+          <h1 className="text-2xl font-bold text-slate-900">Sign In or Create a QuickCart Account</h1>
+          <p className="mt-1 text-sm text-slate-500">Manage your orders, saved delivery addresses, and product reviews.</p>
         </div>
 
         <AlertBanner alert={alert} onClose={() => setAlert(null)} />
@@ -146,7 +142,7 @@ export default function AccountPage() {
                   mode === 'register' ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600'
                 }`}
               >
-                Register (Tests BR-1)
+                Create Account
               </button>
             </div>
 
@@ -170,7 +166,7 @@ export default function AccountPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2"
                   />
-                  <p className="mt-1 text-xs text-slate-500">Seeded M3 accounts use password: <code className="font-mono font-bold">password123</code></p>
+                  <p className="mt-1 text-xs text-slate-500">Demo accounts password: <code className="font-mono font-bold">password123</code></p>
                 </div>
                 <button className="w-full rounded-lg bg-teal-700 py-2 font-semibold text-white hover:bg-teal-800">
                   Sign In
@@ -180,7 +176,7 @@ export default function AccountPage() {
               <form onSubmit={handleRegister} className="space-y-2.5 text-sm">
                 <input
                   required
-                  placeholder="Username (unique — BR-1)"
+                  placeholder="Username"
                   value={regForm.username}
                   onChange={(e) => setRegForm({ ...regForm, username: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2"
@@ -188,7 +184,7 @@ export default function AccountPage() {
                 <input
                   required
                   type="email"
-                  placeholder="Email (unique — BR-1)"
+                  placeholder="Email Address"
                   value={regForm.email}
                   onChange={(e) => setRegForm({ ...regForm, email: e.target.value })}
                   className="w-full rounded-lg border border-slate-300 px-3 py-2"
@@ -223,10 +219,10 @@ export default function AccountPage() {
 
           <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
             <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-slate-900">
-              <UserCheck className="h-4 w-4 text-teal-700" /> 1-Click Demo Login (Seeded M3 Accounts)
+              <UserCheck className="h-4 w-4 text-teal-700" /> Quick Demo Accounts
             </h2>
             <p className="mb-3 text-xs text-slate-500">
-              Quickly switch between Customer and Admin roles for testing screens, stored procedures, and triggers.
+              Sign in with one click to browse as a customer or manage the store as an admin.
             </p>
             <div className="space-y-2">
               {demoUsers.map((u) => (
@@ -259,15 +255,12 @@ export default function AccountPage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Screen 3 &bull; Authentication &amp; Customer Account</p>
           <h1 className="text-2xl font-bold text-slate-900">Welcome, {user.full_name}</h1>
           <p className="text-sm text-slate-500">
-            @{user.username} &bull; {user.email} &bull; Role: <strong>{user.role}</strong> &bull; Total Paid Spend
-            (MySQL <code className="font-mono">fn_get_customer_total_spent</code>):{' '}
+            @{user.username} &bull; {user.email} &bull; {user.role} &bull; Total Spent:{' '}
             <strong className="text-teal-700">{formatPhp(user.total_paid_spend)}</strong>
           </p>
         </div>
-        <DbBadge type="mysql" label="MySQL: users, addresses, orders, sp_cancel_order" />
       </div>
 
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
@@ -366,7 +359,7 @@ export default function AccountPage() {
                   checked={addrForm.is_default}
                   onChange={(e) => setAddrForm({ ...addrForm, is_default: e.target.checked })}
                 />
-                Mark as default address <span className="text-slate-400">(Checking when one exists tests BR-2!)</span>
+                Set as default delivery address
               </label>
               <button className="w-full rounded-lg bg-teal-700 py-2 font-semibold text-white hover:bg-teal-800">
                 Save Address
@@ -425,9 +418,8 @@ export default function AccountPage() {
                         <button
                           onClick={() => handleCancelOrder(o.order_id)}
                           className="inline-flex items-center gap-1 rounded-md border border-rose-300 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
-                          title="Calls MySQL sp_cancel_order (Enforces BR-7: rejects Paid or non-Pending orders via SIGNAL)"
                         >
-                          <XCircle className="h-3.5 w-3.5" /> Cancel Order (sp_cancel_order)
+                          <XCircle className="h-3.5 w-3.5" /> Cancel Order
                         </button>
                       )}
                     </div>

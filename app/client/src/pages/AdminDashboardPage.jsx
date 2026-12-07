@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { DollarSign, ShoppingBag, AlertTriangle, MessageSquare, Printer } from 'lucide-react';
 import { apiRequest, formatDate, formatPhp } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AlertBanner, DbBadge, StatusPill } from '../components/UiBits';
+import { AlertBanner, StatusPill } from '../components/UiBits';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -23,7 +23,7 @@ export default function AdminDashboardPage() {
       <div className="mx-auto max-w-3xl px-4 py-12 text-center">
         <p className="text-sm font-semibold text-rose-700">Admin access required.</p>
         <Link to="/account" className="mt-3 inline-block rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white">
-          Sign in as Admin (admin_andrew)
+          Sign in as Admin
         </Link>
       </div>
     );
@@ -40,14 +40,13 @@ export default function AdminDashboardPage() {
     <div className="mx-auto max-w-7xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Screen 5 &bull; Admin Dashboard &amp; Sales Reports</p>
           <h1 className="text-2xl font-bold text-slate-900">Store Analytics &amp; Sales Report</h1>
+          <p className="text-sm text-slate-500">Live revenue, order status breakdown, low-stock alerts, and customer insights.</p>
         </div>
         <div className="flex items-center gap-2">
-          <DbBadge type="both" label="MySQL KPIs & Functions + MongoDB Atlas Reviews" />
           <button
             onClick={() => window.print()}
-            className="no-print inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+            className="no-print inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
           >
             <Printer className="h-3.5 w-3.5" /> Print / Save PDF Report
           </button>
@@ -60,7 +59,7 @@ export default function AdminDashboardPage() {
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>PAID REVENUE (MYSQL)</span>
+            <span>PAID REVENUE</span>
             <DollarSign className="h-4 w-4 text-teal-600" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-teal-700">{formatPhp(kpi.paid_revenue)}</p>
@@ -69,16 +68,16 @@ export default function AdminDashboardPage() {
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>TOTAL ORDERS (MYSQL)</span>
+            <span>TOTAL ORDERS</span>
             <ShoppingBag className="h-4 w-4 text-sky-600" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-slate-900">{kpi.total_orders}</p>
-          <p className="mt-1 text-xs text-amber-700 font-medium">{kpi.pending_orders} pending action</p>
+          <p className="mt-1 text-xs font-medium text-amber-700">{kpi.pending_orders} pending action</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
-            <span>LOW-STOCK PRODUCTS (MYSQL)</span>
+            <span>LOW-STOCK PRODUCTS</span>
             <AlertTriangle className="h-4 w-4 text-amber-500" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-amber-700">{kpi.low_stock_count}</p>
@@ -87,7 +86,7 @@ export default function AdminDashboardPage() {
 
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 shadow-sm">
           <div className="flex items-center justify-between text-xs font-semibold text-emerald-800">
-            <span>REVIEWS (MONGODB ATLAS)</span>
+            <span>CUSTOMER REVIEWS</span>
             <MessageSquare className="h-4 w-4 text-emerald-700" />
           </div>
           <p className="mt-2 text-2xl font-extrabold text-emerald-900">{mongoStats.totalReviews}</p>
@@ -101,7 +100,7 @@ export default function AdminDashboardPage() {
       <div className="mb-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Orders by Status */}
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-3 text-base font-bold text-slate-900">Orders by Status (MySQL)</h2>
+          <h2 className="mb-3 text-base font-bold text-slate-900">Orders by Status</h2>
           <div className="space-y-3">
             {ordersByStatus.map((row) => (
               <div key={row.status} className="text-xs">
@@ -146,13 +145,10 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Top Customers (Stored Function fn_get_customer_total_spent) */}
+      {/* Top Customers */}
       <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">
-            Top Customers — Computed via MySQL Function <code className="font-mono text-teal-700">fn_get_customer_total_spent()</code>
-          </h2>
-          <DbBadge type="mysql" label="Stored Function in SELECT" />
+          <h2 className="text-base font-bold text-slate-900">Top Customers</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

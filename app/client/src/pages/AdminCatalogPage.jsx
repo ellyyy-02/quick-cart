@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Plus, Trash2, Archive, RotateCcw } from 'lucide-react';
 import { apiRequest, formatPhp } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AlertBanner, DbBadge } from '../components/UiBits';
+import { AlertBanner } from '../components/UiBits';
 
 export default function AdminCatalogPage() {
   const { user } = useAuth();
@@ -55,7 +55,7 @@ export default function AdminCatalogPage() {
     try {
       await apiRequest('/catalog/categories', { method: 'POST', body: { name: newCat } });
       setNewCat('');
-      setAlert({ type: 'success', message: 'Category created in MySQL categories table.' });
+      setAlert({ type: 'success', message: 'Category created.' });
       await loadData();
     } catch (err) {
       setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
@@ -77,7 +77,7 @@ export default function AdminCatalogPage() {
     try {
       await apiRequest('/catalog/products', { method: 'POST', body: prodForm });
       setProdForm({ ...prodForm, name: '', description: '', image_url: '' });
-      setAlert({ type: 'success', message: 'Product added to MySQL products table!' });
+      setAlert({ type: 'success', message: 'Product added to catalog!' });
       await loadData();
     } catch (err) {
       setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
@@ -124,12 +124,9 @@ export default function AdminCatalogPage() {
     <div className="mx-auto max-w-7xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
-            Screen 6 &bull; Admin Products, Categories &amp; Inventory
-          </p>
           <h1 className="text-2xl font-bold text-slate-900">Catalog &amp; Inventory Management</h1>
+          <p className="text-sm text-slate-500">Add products, manage categories, adjust stock levels, or archive items.</p>
         </div>
-        <DbBadge type="mysql" label="MySQL: products, categories, product_images (BR-4 & BR-8)" />
       </div>
 
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
@@ -234,7 +231,6 @@ export default function AdminCatalogPage() {
                 <button
                   onClick={() => handleDeleteCategory(c.category_id)}
                   className="text-rose-600 hover:underline"
-                  title="Deleting a category with products tests BR-8 ON DELETE RESTRICT"
                 >
                   Delete
                 </button>
@@ -278,7 +274,6 @@ export default function AdminCatalogPage() {
                       <button
                         onClick={() => adjustStock(p, -5)}
                         className="rounded border border-slate-300 px-2 py-0.5 font-mono font-bold hover:bg-slate-100"
-                        title="Dropping below 0 tests BR-4 CHECK (stock_quantity >= 0)"
                       >
                         -5
                       </button>
@@ -303,7 +298,6 @@ export default function AdminCatalogPage() {
                       <button
                         onClick={() => handleDeleteProduct(p)}
                         className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
-                        title="Deleting a product with historical orders tests BR-8 ON DELETE RESTRICT"
                       >
                         <Trash2 className="h-3 w-3" /> Delete
                       </button>

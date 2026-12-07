@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ShoppingBag, Trash2, Tag, Truck, ShieldAlert } from 'lucide-react';
 import { apiRequest, formatPhp } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AlertBanner, DbBadge } from '../components/UiBits';
+import { AlertBanner } from '../components/UiBits';
 
 export default function CartCheckoutPage() {
   const { user, refreshCartCount } = useAuth();
@@ -93,20 +93,15 @@ export default function CartCheckoutPage() {
       setVoucherCode('');
       setAlert({
         type: 'success',
-        message: `Order ${res.order_number} placed! Total: ${formatPhp(res.total_amount)}`,
-        detail:
-          'Executed MySQL Stored Procedure: CALL sp_place_order(...) + Trigger trg_after_order_item_insert automatically deducted product stock!'
+        message: `Order ${res.order_number} confirmed! Total: ${formatPhp(res.total_amount)}`,
+        detail: 'View your order anytime under Account → Order History.'
       });
       await loadCartAndAddresses();
       await refreshCartCount();
     } catch (err) {
       setAlert({
         type: 'error',
-        message: err.message,
-        source: err.source,
-        errno: err.errno,
-        sqlState: err.sqlState,
-        detail: 'Transaction rolled back cleanly by MySQL EXIT HANDLER in sp_place_order.'
+        message: err.message
       });
     } finally {
       setPlacing(false);
@@ -119,13 +114,13 @@ export default function CartCheckoutPage() {
         <ShoppingBag className="mx-auto h-12 w-12 text-teal-700 opacity-75" />
         <h1 className="mt-3 text-xl font-bold text-slate-900">Sign in to view your Cart &amp; Checkout</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Your shopping cart and order checkout are powered by MySQL stored procedures and triggers.
+          Manage your cart items, apply promo vouchers, and track your orders in one place.
         </p>
         <Link
           to="/account"
           className="mt-4 inline-block rounded-lg bg-teal-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-teal-800"
         >
-          Go to Sign In / Demo Login
+          Go to Sign In
         </Link>
       </div>
     );
@@ -135,10 +130,8 @@ export default function CartCheckoutPage() {
     <div className="mx-auto max-w-6xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">Screen 4 &bull; Shopping Cart &amp; Checkout</p>
           <h1 className="text-2xl font-bold text-slate-900">Your Shopping Cart &amp; Checkout</h1>
         </div>
-        <DbBadge type="mysql" label="MySQL: sp_place_order + fn_calculate_* + stock triggers" />
       </div>
 
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
@@ -174,8 +167,7 @@ export default function CartCheckoutPage() {
                       </div>
                       {exceedsStock && (
                         <div className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-amber-800">
-                          <ShieldAlert className="h-3.5 w-3.5" /> Exceeds stock ({item.stock_quantity}) — clicking Place
-                          Order will trigger MySQL <code className="font-mono">trg_before_order_item_insert</code> (BR-4)!
+                          <ShieldAlert className="h-3.5 w-3.5" /> Only {item.stock_quantity} available in stock — please adjust your quantity.
                         </div>
                       )}
                     </div>
@@ -187,7 +179,6 @@ export default function CartCheckoutPage() {
                         value={item.quantity}
                         onChange={(e) => updateQty(item.cart_item_id, e.target.value)}
                         className="w-20 rounded-lg border border-slate-300 px-2.5 py-1.5 text-center text-sm font-semibold"
-                        title="Set higher than available stock to test BR-4 BEFORE INSERT trigger on Checkout"
                       />
                       <span className="w-24 text-right font-mono text-sm font-bold text-slate-900">
                         {formatPhp(item.line_subtotal)}
@@ -203,13 +194,6 @@ export default function CartCheckoutPage() {
                 </div>
               );
             })}
-
-            <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900">
-              <strong>Trigger Test Tip (BR-4):</strong> Increase any item's quantity above its available stock (for
-              example, <code className="font-mono">999</code>) and click <strong>Place Order</strong> to watch{' '}
-              <code className="font-mono">trg_before_order_item_insert</code> block overselling with{' '}
-              <code className="font-mono">SIGNAL SQLSTATE '45000'</code>.
-            </div>
           </div>
 
           {/* Checkout Panel */}
@@ -220,7 +204,7 @@ export default function CartCheckoutPage() {
               <div className="space-y-3 text-sm">
                 <div>
                   <label className="mb-1 flex items-center gap-1.5 font-semibold text-slate-700">
-                    <Truck className="h-4 w-4 text-teal-700" /> Delivery Address (MySQL Shipping Function)
+                    <Truck className="h-4 w-4 text-teal-700" /> Delivery Address
                   </label>
                   <select
                     value={addressId}
@@ -250,12 +234,12 @@ export default function CartCheckoutPage() {
 
                 <div>
                   <label className="mb-1 flex items-center gap-1.5 font-semibold text-slate-700">
-                    <Tag className="h-4 w-4 text-teal-700" /> Voucher Code (optional — BR-6)
+                    <Tag className="h-4 w-4 text-teal-700" /> Promo / Voucher Code (optional)
                   </label>
                   <input
                     value={voucherCode}
                     onChange={(e) => setVoucherCode(e.target.value)}
-                    placeholder="Try SAVE200, WELCOME10, CEBU15 (or SUMMER100 to test error)"
+                    placeholder="Enter promo code (e.g. SAVE200, WELCOME10, CEBU15)"
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-xs uppercase"
                   />
                   {preview?.voucher_status && (
@@ -271,20 +255,20 @@ export default function CartCheckoutPage() {
                   )}
                 </div>
 
-                {/* Live Totals calculated via MySQL Functions */}
+                {/* Live Order Totals */}
                 <div className="space-y-1.5 rounded-lg bg-slate-50 p-3.5 text-xs">
                   <div className="flex justify-between">
                     <span className="text-slate-600">Subtotal</span>
                     <span className="font-mono font-semibold">{formatPhp(preview?.subtotal ?? cart.subtotal)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Voucher Discount (fn_calculate_voucher_discount)</span>
+                    <span className="text-slate-600">Voucher Discount</span>
                     <span className="font-mono font-semibold text-emerald-700">
                       -{formatPhp(preview?.discount_amount || 0)}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Shipping Fee (fn_calculate_shipping_fee)</span>
+                    <span className="text-slate-600">Shipping Fee</span>
                     <span className="font-mono font-semibold">
                       {preview?.shipping_discount > 0 ? (
                         <>
@@ -305,9 +289,9 @@ export default function CartCheckoutPage() {
                 <button
                   onClick={handlePlaceOrder}
                   disabled={placing}
-                  className="w-full rounded-lg bg-teal-700 py-2.5 text-sm font-bold text-white shadow hover:bg-teal-800 disabled:opacity-50"
+                  className="w-full rounded-xl bg-teal-700 py-2.5 text-sm font-bold text-white shadow transition hover:bg-teal-800 disabled:opacity-50"
                 >
-                  {placing ? 'Executing CALL sp_place_order(...)...' : 'Place Order (CALL sp_place_order)'}
+                  {placing ? 'Placing Order...' : 'Place Order'}
                 </button>
               </div>
             </div>

@@ -3,7 +3,7 @@ import { ShoppingCart, Store, User, LayoutDashboard, Package, ClipboardList, Log
 import { useAuth } from '../context/AuthContext';
 
 export default function Navbar() {
-  const { user, cartCount, health, logout } = useAuth();
+  const { user, cartCount, logout } = useAuth();
   const navigate = useNavigate();
 
   const linkClass = ({ isActive }) =>
@@ -20,7 +20,7 @@ export default function Navbar() {
           </span>
           <div>
             <div className="text-base leading-none">QuickCart</div>
-            <div className="text-[10px] font-medium text-teal-200">MySQL + MongoDB Atlas</div>
+            <div className="text-[10px] font-medium text-teal-200">Tech &amp; Electronics</div>
           </div>
         </Link>
 
@@ -57,22 +57,6 @@ export default function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2 text-xs">
-          {health && (
-            <div className="hidden items-center gap-1.5 rounded-full bg-teal-800/80 px-2.5 py-1 md:flex">
-              <span
-                className={`h-2 w-2 rounded-full ${health.mysql?.connected ? 'bg-emerald-400' : 'bg-rose-400'}`}
-                title="MySQL Status"
-              />
-              <span className="text-teal-100">MySQL</span>
-              <span className="text-teal-500">|</span>
-              <span
-                className={`h-2 w-2 rounded-full ${health.mongodb?.connected ? 'bg-emerald-400' : 'bg-rose-400'}`}
-                title="MongoDB Atlas Status"
-              />
-              <span className="text-teal-100">Atlas</span>
-            </div>
-          )}
-
           {user && (
             <button
               onClick={() => {

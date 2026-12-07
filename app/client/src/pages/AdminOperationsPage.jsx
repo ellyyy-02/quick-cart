@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ClipboardList, Tag, MessageSquare, Trash2, Send } from 'lucide-react';
 import { apiRequest, formatDate, formatPhp } from '../api';
 import { useAuth } from '../context/AuthContext';
-import { AlertBanner, DbBadge, StatusPill } from '../components/UiBits';
+import { AlertBanner, StatusPill } from '../components/UiBits';
 
 export default function AdminOperationsPage() {
   const { user } = useAuth();
@@ -75,12 +75,11 @@ export default function AdminOperationsPage() {
       });
       setAlert({
         type: 'success',
-        message: res.message,
-        detail: 'Executed MySQL Stored Procedure: CALL sp_update_order_status(order_id, new_status, new_payment_status, @out_msg)'
+        message: res.message
       });
       await loadOrders();
     } catch (err) {
-      setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
+      setAlert({ type: 'error', message: err.message });
     }
   };
 
@@ -89,10 +88,10 @@ export default function AdminOperationsPage() {
     try {
       await apiRequest('/admin/vouchers', { method: 'POST', body: voucherForm });
       setVoucherForm({ ...voucherForm, code: '', title: '' });
-      setAlert({ type: 'success', message: 'Voucher created in MySQL vouchers table.' });
+      setAlert({ type: 'success', message: 'Promo voucher created.' });
       await loadVouchers();
     } catch (err) {
-      setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
+      setAlert({ type: 'error', message: err.message });
     }
   };
 
@@ -101,7 +100,7 @@ export default function AdminOperationsPage() {
       await apiRequest(`/admin/vouchers/${id}/toggle`, { method: 'PATCH' });
       await loadVouchers();
     } catch (err) {
-      setAlert({ type: 'error', message: err.message, source: err.source, errno: err.errno, sqlState: err.sqlState });
+      setAlert({ type: 'error', message: err.message });
     }
   };
 
@@ -109,12 +108,11 @@ export default function AdminOperationsPage() {
     const msg = replyDrafts[reviewId];
     if (!msg?.trim()) return;
     try {
-      const res = await apiRequest(`/reviews/${reviewId}/reply`, { method: 'PATCH', body: { message: msg } });
+      await apiRequest(`/reviews/${reviewId}/reply`, { method: 'PATCH', body: { message: msg } });
       setReplyDrafts({ ...replyDrafts, [reviewId]: '' });
       setAlert({
         type: 'success',
-        message: res.message,
-        detail: `Updated MongoDB Atlas document _id: ObjectId("${reviewId}") with embedded adminReply sub-document.`
+        message: 'Store reply published.'
       });
       await loadReviews();
     } catch (err) {
@@ -125,7 +123,7 @@ export default function AdminOperationsPage() {
   const handleDeleteReview = async (reviewId) => {
     try {
       await apiRequest(`/reviews/${reviewId}`, { method: 'DELETE' });
-      setAlert({ type: 'success', message: `Deleted review _id: ${reviewId} from MongoDB Atlas.` });
+      setAlert({ type: 'success', message: 'Review removed.' });
       await loadReviews();
     } catch (err) {
       setAlert({ type: 'error', message: err.message });
@@ -136,12 +134,9 @@ export default function AdminOperationsPage() {
     <div className="mx-auto max-w-7xl px-4 py-6">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-teal-700">
-            Screen 7 &bull; Admin Orders, Vouchers &amp; Review Moderation
-          </p>
           <h1 className="text-2xl font-bold text-slate-900">Store Operations Hub</h1>
+          <p className="text-sm text-slate-500">Manage customer orders, promo vouchers, and product reviews.</p>
         </div>
-        <DbBadge type="both" label="Orders & Vouchers: MySQL | Reviews: MongoDB Atlas" />
       </div>
 
       <AlertBanner alert={alert} onClose={() => setAlert(null)} />
@@ -154,7 +149,7 @@ export default function AdminOperationsPage() {
             tab === 'orders' ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white text-slate-700'
           }`}
         >
-          <ClipboardList className="h-4 w-4" /> Orders (MySQL sp_update_order_status)
+          <ClipboardList className="h-4 w-4" /> Orders
         </button>
         <button
           onClick={() => setTab('vouchers')}
@@ -162,26 +157,21 @@ export default function AdminOperationsPage() {
             tab === 'vouchers' ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white text-slate-700'
           }`}
         >
-          <Tag className="h-4 w-4" /> Vouchers (MySQL BR-6)
+          <Tag className="h-4 w-4" /> Promo Vouchers
         </button>
         <button
           onClick={() => setTab('reviews')}
           className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold ${
-            tab === 'reviews' ? 'bg-emerald-700 text-white' : 'border border-slate-300 bg-white text-slate-700'
+            tab === 'reviews' ? 'bg-teal-700 text-white' : 'border border-slate-300 bg-white text-slate-700'
           }`}
         >
-          <MessageSquare className="h-4 w-4" /> Review Moderation (MongoDB Atlas)
+          <MessageSquare className="h-4 w-4" /> Customer Reviews
         </button>
       </div>
 
       {/* TAB 1: ORDERS */}
       {tab === 'orders' && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="mb-3 text-xs text-slate-500">
-            Updating any row calls <code className="font-mono font-semibold text-teal-700">CALL sp_update_order_status(...)</code>.
-            Try transitioning a <strong>Completed</strong> order back to <strong>Pending</strong> or marking a{' '}
-            <strong>Cancelled</strong> order <strong>Paid</strong> to see MySQL <code className="font-mono">SIGNAL</code> rules in action.
-          </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
@@ -267,7 +257,7 @@ export default function AdminOperationsPage() {
             onSubmit={handleCreateVoucher}
             className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-5 text-xs shadow-sm lg:col-span-4"
           >
-            <h2 className="text-sm font-bold text-slate-900">Create Voucher (BR-6)</h2>
+            <h2 className="text-sm font-bold text-slate-900">Create Promo Voucher</h2>
             <input
               required
               placeholder="Code (e.g. HOLIDAY25)"
@@ -384,9 +374,9 @@ export default function AdminOperationsPage() {
         </div>
       )}
 
-      {/* TAB 3: MONGODB ATLAS REVIEW MODERATION */}
+      {/* TAB 3: REVIEW MODERATION */}
       {tab === 'reviews' && (
-        <div className="rounded-xl border border-emerald-200 bg-white p-5 shadow-sm">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2 text-xs">
               {[
@@ -399,14 +389,14 @@ export default function AdminOperationsPage() {
                   key={key}
                   onClick={() => setReviewFilter(key)}
                   className={`rounded-full px-3 py-1 font-semibold ${
-                    reviewFilter === key ? 'bg-emerald-700 text-white' : 'bg-slate-100 text-slate-700'
+                    reviewFilter === key ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-700'
                   }`}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <DbBadge type="mongo" label={`Live Atlas Query: ${reviews.length} documents`} />
+            <span className="text-xs font-medium text-slate-500">{reviews.length} review{reviews.length === 1 ? '' : 's'}</span>
           </div>
 
           <div className="space-y-3">
@@ -417,23 +407,21 @@ export default function AdminOperationsPage() {
                     <span className="font-bold text-slate-900">{rev.reviewerName}</span> on{' '}
                     <span className="font-semibold text-teal-700">{rev.productName}</span>{' '}
                     <span className="font-bold text-amber-500">{'★'.repeat(rev.rating)}</span>
-                    <div className="font-mono text-[10px] text-slate-400">
-                      MongoDB _id: {rev._id} &bull; productId={rev.productId} &bull; userId={rev.userId}
-                    </div>
+                    <div className="text-[11px] text-slate-400">{formatDate(rev.createdAt)}</div>
                   </div>
                   <button
                     onClick={() => handleDeleteReview(rev._id)}
                     className="inline-flex items-center gap-1 rounded border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 hover:bg-rose-100"
                   >
-                    <Trash2 className="h-3.5 w-3.5" /> Delete (Atlas)
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
                   </button>
                 </div>
 
                 <p className="mt-2 text-sm text-slate-700">{rev.comment}</p>
 
                 {rev.adminReply && (
-                  <div className="mt-2 rounded border-l-4 border-emerald-600 bg-emerald-50 p-2.5 text-emerald-900">
-                    <strong>Embedded Admin Reply ({rev.adminReply.adminName}):</strong> {rev.adminReply.message}
+                  <div className="mt-2 rounded border-l-4 border-teal-600 bg-teal-50 p-2.5 text-teal-900">
+                    <strong>Store Reply ({rev.adminReply.adminName}):</strong> {rev.adminReply.message}
                   </div>
                 )}
 
@@ -441,12 +429,12 @@ export default function AdminOperationsPage() {
                   <input
                     value={replyDrafts[rev._id] || ''}
                     onChange={(e) => setReplyDrafts({ ...replyDrafts, [rev._id]: e.target.value })}
-                    placeholder={rev.adminReply ? 'Update embedded admin reply in MongoDB Atlas...' : 'Write admin reply to embed in MongoDB Atlas...'}
+                    placeholder={rev.adminReply ? 'Update store reply...' : 'Write a store reply...'}
                     className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5"
                   />
                   <button
                     onClick={() => handleReplyReview(rev._id)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800"
+                    className="inline-flex items-center gap-1 rounded-lg bg-teal-700 px-3 py-1.5 font-semibold text-white hover:bg-teal-800"
                   >
                     <Send className="h-3.5 w-3.5" /> Save Reply
                   </button>
